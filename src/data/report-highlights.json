@@ -270,5 +270,37 @@
       "China | 22 food and beverage firms post Q1-Q3 profit up 15.7%; Chacheer Food up 131%"
     ],
     "cover": "/report-covers/2026-10-30.webp"
+  },
+  "GSF_Industry_Report_Vol20_2026-11-06": {
+    "kind": "weekly",
+    "ja": [
+      "北米｜クラフト・ハインツ7-9月期、実質売上-1.1%",
+      "日本｜食品輸出、1〜9月は1兆2,718億円で+10.2%",
+      "韓国｜サムヤン食品、7-9月期は営業利益+49.9%",
+      "中国｜ナッツ大手スリー・スクワレルズ、減収でも1-9月期純利益+59.7%"
+    ],
+    "en": [
+      "N. America | Kraft Heinz Q3 organic sales -1.1%, full-year EPS outlook raised",
+      "Japan | Japan's food exports rise 10.2% in Jan–Sep; U.S. +19%, green tea leads gains",
+      "Korea | Samyang Foods Q3 operating profit +49.9%, overseas 83.5% of sales",
+      "China | Three Squirrels' Q1–Q3 net profit +59.7% despite lower sales, driven by cost cuts; Q3 down 66%"
+    ],
+    "cover": "/report-covers/2026-11-06.webp"
+  },
+  "GSF_Industry_Report_Vol21_2026-11-20": {
+    "kind": "weekly",
+    "ja": [
+      "北米｜感謝祭ディナー10人分は58.63ドル、前年比+6%",
+      "日本｜ニチレイフーズ、秋の家庭用は新商品22品",
+      "韓国｜ノンシム、釜山の海外向け専用工場が本格稼働",
+      "中国｜「独身の日」の通販売上高は+4.8%"
+    ],
+    "en": [
+      "N. America | Thanksgiving dinner for 10 costs $58.63, up 6%, the first rise since 2022",
+      "Japan | Nichirei Foods rolls out 22 new items for autumn, focused on personalization",
+      "Korea | Nongshim's overseas-only Busan plant goes live; Samyang plans Vietnam plant",
+      "China | Singles' Day online sales up 4.8%; services led the growth"
+    ],
+    "cover": "/report-covers/2026-11-20.webp"
   }
 }
