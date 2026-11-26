@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import useEmblaCarousel from "embla-carousel-react";
-import { ChevronLeft, ChevronRight, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -45,20 +44,33 @@ function coverLabel(report: ReportItem, lang: string) {
     return { kicker: "GSF Special Report", main: lang === 'en' ? reportNameEn(topic) : topic };
 }
 
+// 月ごとにまとめる（1か月ぶんの表紙が横1列に並び、1枚の絵につながる）。スペシャルは最後に別の段
+function groupByMonth(reports: ReportItem[], lang: string) {
+    const groups: { key: string; title: string; items: ReportItem[] }[] = [];
+    const specials: ReportItem[] = [];
+    for (const r of reports) {
+        if (r.kind === "special") { specials.push(r); continue; }
+        const ym = r.date.slice(0, 7);
+        let g = groups.find(x => x.key === ym);
+        if (!g) {
+            const [y, m] = ym.split("-").map(Number);
+            const title = lang === "en"
+                ? new Date(y, m - 1, 1).toLocaleString("en-US", { month: "long", year: "numeric" })
+                : `${y}年${m}月`;
+            g = { key: ym, title, items: [] };
+            groups.push(g);
+        }
+        g.items.push(r);
+    }
+    if (specials.length) groups.push({ key: "special", title: "Special Reports", items: specials });
+    return groups;
+}
+
 export function ReportCarousel() {
     const [reports, setReports] = useState<ReportItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const { lang, t } = useLanguage();
-
-    // Carousel setup
-    const [emblaRef, emblaApi] = useEmblaCarousel({
-        align: "start",
-        slidesToScroll: 1,
-        containScroll: "trimSnaps"
-    });
-    const [prevBtnEnabled, setPrevBtnEnabled] = useState(false);
-    const [nextBtnEnabled, setNextBtnEnabled] = useState(false);
 
     // Viewer state
     const [selectedPdfUrl, setSelectedPdfUrl] = useState<string | null>(null);
@@ -80,32 +92,6 @@ export function ReportCarousel() {
         };
         fetchReports();
     }, []);
-
-    useEffect(() => {
-        if (!emblaApi) return;
-
-        const onSelect = () => {
-            setPrevBtnEnabled(emblaApi.canScrollPrev());
-            setNextBtnEnabled(emblaApi.canScrollNext());
-        };
-
-        emblaApi.on("select", onSelect);
-        emblaApi.on("reInit", onSelect);
-        onSelect(); // initial check
-
-        return () => {
-            emblaApi.off("select", onSelect);
-            emblaApi.off("reInit", onSelect);
-        };
-    }, [emblaApi, reports]);
-
-    const scrollPrev = React.useCallback(() => {
-        if (emblaApi) emblaApi.scrollPrev();
-    }, [emblaApi]);
-
-    const scrollNext = React.useCallback(() => {
-        if (emblaApi) emblaApi.scrollNext();
-    }, [emblaApi]);
 
     const openReport = (report: ReportItem) => {
         // Construct the URL to the public static file
@@ -130,43 +116,23 @@ export function ReportCarousel() {
 
     return (
         <div className="mb-16">
-            <div className="flex items-center justify-between mb-8">
-                <div>
-                    <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Industry Reports</h2>
-                    <p className="text-muted-foreground mt-2 text-sm md:text-base">
-                        {t('reports.subtitle')}
-                    </p>
-                </div>
-                
-                {/* Navigation Buttons */}
-                <div className="flex items-center gap-2 hidden sm:flex">
-                    <button
-                        onClick={scrollPrev}
-                        disabled={!prevBtnEnabled}
-                        className="p-2 rounded-full border border-border bg-background hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-                        aria-label="Previous reports"
-                    >
-                        <ChevronLeft className="w-5 h-5" />
-                    </button>
-                    <button
-                        onClick={scrollNext}
-                        disabled={!nextBtnEnabled}
-                        className="p-2 rounded-full border border-border bg-background hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-                        aria-label="Next reports"
-                    >
-                        <ChevronRight className="w-5 h-5" />
-                    </button>
-                </div>
+            <div className="mb-8">
+                <h2 className="text-2xl md:text-3xl font-bold tracking-tight">Industry Reports</h2>
+                <p className="text-muted-foreground mt-2 text-sm md:text-base">
+                    {t('reports.subtitle')}
+                </p>
             </div>
 
-            {/* Carousel Viewport */}
-            <div className="overflow-hidden" ref={emblaRef}>
-                <div className="flex -ml-4 md:-ml-6">
-                    {reports.map((report, index) => (
-                        <div 
-                            key={index} 
-                            className="flex-[0_0_80%] sm:flex-[0_0_45%] md:flex-[0_0_33.33%] lg:flex-[0_0_25%] pl-4 md:pl-6"
-                        >
+            {/* 月ごとの段（下にスクロール）。新しい月が上、各段は新しい号が左 */}
+            <div className="space-y-10">
+                {groupByMonth(reports, lang).map(group => (
+                <section key={group.key}>
+                    <h3 className="text-lg font-bold tracking-tight mb-4 pb-2 border-b border-border">
+                        {group.title}
+                    </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
+                    {group.items.map((report) => (
+                        <div key={report.relativePath}>
                             <button
                                 onClick={() => openReport(report)}
                                 className="group w-full text-left flex flex-col h-full bg-background rounded-xl overflow-hidden border border-border hover:border-foreground/30 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-ring"
@@ -183,7 +149,7 @@ export function ReportCarousel() {
                                                 loading="lazy"
                                                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
                                             />
-                                            <div className="absolute inset-x-0 bottom-0 px-5 pb-5 pt-10 bg-gradient-to-t from-white via-white/90 to-transparent">
+                                            <div className="absolute inset-x-0 bottom-0 px-3 pb-3 sm:px-5 sm:pb-5 pt-10 bg-gradient-to-t from-white via-white/90 to-transparent">
                                                 <p className="text-slate-500 text-[10px] font-semibold tracking-wider uppercase mb-0.5">
                                                     {label.kicker}
                                                 </p>
@@ -221,7 +187,7 @@ export function ReportCarousel() {
                                 )}
                                 
                                 {/* Info section */}
-                                <div className="p-4 flex-1 flex flex-col bg-card">
+                                <div className="p-3 sm:p-4 flex-1 flex flex-col bg-card">
                                     <div className="text-xs text-muted-foreground mb-1">
                                         {report.kind === 'special' ? 'Special Report' : 'Weekly Report'}
                                     </div>
@@ -246,24 +212,8 @@ export function ReportCarousel() {
                         </div>
                     ))}
                 </div>
-            </div>
-
-            {/* Mobile Nav */}
-            <div className="flex sm:hidden items-center justify-center gap-4 mt-6">
-                <button
-                    onClick={scrollPrev}
-                    disabled={!prevBtnEnabled}
-                    className="p-3 rounded-full border border-border bg-background hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-                >
-                    <ChevronLeft className="w-5 h-5" />
-                </button>
-                <button
-                    onClick={scrollNext}
-                    disabled={!nextBtnEnabled}
-                    className="p-3 rounded-full border border-border bg-background hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-all"
-                >
-                    <ChevronRight className="w-5 h-5" />
-                </button>
+                </section>
+                ))}
             </div>
 
             <SimplePDFViewer 
